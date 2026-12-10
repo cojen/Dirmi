@@ -1,7 +1,7 @@
 Changelog
 =========
 
-v2.4.6
+v2.4.6 (2026-12-10)
 ------
 * When deserializing an exception, check if the class is actually a Throwable before attempting
   to construct it.
