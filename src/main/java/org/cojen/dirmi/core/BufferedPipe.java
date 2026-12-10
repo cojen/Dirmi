@@ -1287,18 +1287,26 @@ class BufferedPipe implements Pipe {
         try {
             reconstruct: {
                 Class<?> exClass = loadClass(className);
+
+                // Check if the class is a Throwable before attempting to construct it.
+                if (!Throwable.class.isAssignableFrom(exClass)) {
+                    throw new ClassCastException();
+                }
+
                 if (message == null) {
                     try {
                         t = (Throwable) exClass.getConstructor().newInstance();
                         break reconstruct;
                     } catch (Exception e) {
                     }
+
                 }
                 try {
                     t = (Throwable) exClass.getConstructor(String.class).newInstance(message);
                     break reconstruct;
                 } catch (Exception e) {
                 }
+
                 t = (Throwable) exClass.getConstructor(String.class, Throwable.class)
                     .newInstance(message, cause);
                 cause = null;

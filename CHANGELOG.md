@@ -1,6 +1,11 @@
 Changelog
 =========
 
+v2.4.6
+------
+* When deserializing an exception, check if the class is actually a Throwable before attempting
+  to construct it.
+
 v2.4.5 (2026-11-06)
 ------
 * Fixed string encoding/decoding issues which could corrupt the pipe data stream.
