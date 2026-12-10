@@ -223,7 +223,10 @@ public class HelloWorldTest {
         serverEnv.acceptAll(ss);
 
         var clientEnv = Environment.create();
-        clientEnv.connector(Connector.secure(context));
+        clientEnv.connector(Connector.secure(context, p -> {
+                                p.setEndpointIdentificationAlgorithm(null);
+                                return p;
+                            }));
         var session = clientEnv.connect(Control.class, "main", "localhost", ss.getLocalPort());
         var control = session.root();
 

@@ -5,6 +5,8 @@ v2.4.6
 ------
 * When deserializing an exception, check if the class is actually a Throwable before attempting
   to construct it.
+* By default, secure connections use HTTPS for the endpoint identification algorithm. Before,
+  no algorithm was set.
 
 v2.4.5 (2026-11-06)
 ------

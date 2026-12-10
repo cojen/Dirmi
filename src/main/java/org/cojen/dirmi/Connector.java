@@ -18,6 +18,10 @@ package org.cojen.dirmi;
 
 import java.io.IOException;
 
+import java.util.Objects;
+
+import java.util.function.Function;
+
 import javax.net.ssl.*;
 
 import org.cojen.dirmi.core.DirectConnector;
@@ -41,12 +45,26 @@ public interface Connector {
     }
 
     /**
-     * Returns a connector that directly connects sockets over TLS/SSL.
+     * Returns a connector that directly connects sockets over TLS/SSL, using HTTPS for the
+     * endpoint identification algorithm.
      *
      * @param context can pass null to use the default
      */
     static Connector secure(SSLContext context) {
-        return context == null ? SecureConnector.THE : new SecureConnector(context);
+        return context == null ? SecureConnector.THE : new SecureConnector(context, null);
+    }
+
+    /**
+     * Returns a connector that directly connects sockets over TLS/SSL, using HTTPS for the
+     * endpoint identification algorithm by default.
+     *
+     * @param context can pass null to use the default
+     * @param paramsSetter is called for setting {@link SSLParameters}
+     */
+    static Connector secure(SSLContext context,
+                            Function<SSLParameters, SSLParameters> paramsSetter) {
+        Objects.requireNonNull(paramsSetter);
+        return new SecureConnector(context, paramsSetter);
     }
 
     /**

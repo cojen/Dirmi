@@ -16,17 +16,19 @@
 
 package org.cojen.dirmi.core;
 
-import org.cojen.dirmi.Connector;
-import org.cojen.dirmi.Session;
-
 import java.io.IOException;
 
-import java.net.Socket;
+import java.util.function.Function;
 
 import javax.net.SocketFactory;
 
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLParameters;
+import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
+
+import org.cojen.dirmi.Connector;
+import org.cojen.dirmi.Session;
 
 /**
  * 
@@ -34,12 +36,15 @@ import javax.net.ssl.SSLSocketFactory;
  * @author Brian S O'Neill
  */
 public final class SecureConnector implements Connector {
-    public static final SecureConnector THE = new SecureConnector(null);
+    public static final SecureConnector THE = new SecureConnector(null, null);
 
     private final SSLContext mContext;
+    private final Function<SSLParameters, SSLParameters> mParamsSetter;
 
-    public SecureConnector(SSLContext context) {
+    public SecureConnector(SSLContext context,
+                           Function<SSLParameters, SSLParameters> paramsSetter) {
         mContext = context;
+        mParamsSetter = paramsSetter;
     }
 
     @Override
@@ -50,7 +55,18 @@ public final class SecureConnector implements Connector {
         } else {
             factory = mContext.getSocketFactory();
         }
-        Socket s = factory.createSocket();
+
+        var s = (SSLSocket) factory.createSocket();
+
+        SSLParameters params = s.getSSLParameters();
+        params.setEndpointIdentificationAlgorithm("HTTPS");
+
+        if (mParamsSetter != null) {
+            params = mParamsSetter.apply(params);
+        }
+
+        s.setSSLParameters(params);
+
         s.connect(session.remoteAddress());
         session.connected(s);
     }
