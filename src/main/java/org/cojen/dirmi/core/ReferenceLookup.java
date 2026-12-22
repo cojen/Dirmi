@@ -24,6 +24,11 @@ import java.util.Arrays;
  * @author Brian S O'Neill
  */
 final class ReferenceLookup {
+    /**
+     * Represents an explicitly stashed null.
+     */
+    private static final Object NULL = new Object();
+
     private Object[] mReferences;
     private int mSize;
 
@@ -46,13 +51,17 @@ final class ReferenceLookup {
 
     /**
      * Stash an object by the identifier reserved earlier.
+     *
+     * @param object can null
      */
     void stash(int identifier, Object object) {
-        mReferences[identifier] = object;
+        mReferences[identifier] = object == null ? NULL : object;
     }
 
     /**
      * Stash an object by the next identifier, starting from 0.
+     *
+     * @param object can null
      */
     void stash(Object object) {
         int identifier = mSize;
@@ -60,14 +69,24 @@ final class ReferenceLookup {
         if (identifier >= refs.length) {
             mReferences = refs = Arrays.copyOf(refs, refs.length << 1);
         }
-        refs[identifier] = object;
+        refs[identifier] = object == null ? NULL : object;
         mSize = identifier + 1;
     }
 
     /**
-     * Returns null or throws IndexOutOfBoundsException if not found.
+     * @return stashed object, possibly null
+     * @throws IndexOutOfBoundsException if not found
      */
     Object find(int identifier) {
-        return mReferences[identifier];
+        Object obj = mReferences[identifier];
+        if (obj == NULL) {
+            // Null was explicitly stashed.
+            return null;
+        }
+        if (obj == null) {
+            // Was never explicitly stashed.
+            throw new IndexOutOfBoundsException();
+        }
+        return obj;
     }
 }

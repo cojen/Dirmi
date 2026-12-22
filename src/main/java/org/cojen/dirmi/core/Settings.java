@@ -130,10 +130,12 @@ final class Settings implements Cloneable {
      * @param typeCode the first custom type code to assign, as suggested by the remote side
      * @param localCustomTypes can be null
      * @param remoteCustomTypes can be null
+     * @param remoteFirst true if the remote side is the client, whose types are numbered first
      */
     TypeCodeMap mergeSerializerTypes(int typeCode,
                                      LinkedHashMap<String, Object> localCustomTypes,
-                                     LinkedHashMap<String, Object> remoteCustomTypes)
+                                     LinkedHashMap<String, Object> remoteCustomTypes,
+                                     boolean remoteFirst)
     {
         if (isEmpty(localCustomTypes) && isEmpty(remoteCustomTypes)) {
             return TypeCodeMap.STANDARD;
@@ -141,7 +143,7 @@ final class Settings implements Cloneable {
 
         var available = new HashMap<String, ClassSerializer>();
 
-        for (Map.Entry<Class<?>, Serializer> e : serializers.entrySet()) {
+        if (serializers != null) for (Map.Entry<Class<?>, Serializer> e : serializers.entrySet()) {
             Class clazz = e.getKey();
             String name = clazz.getName();
 
@@ -157,8 +159,8 @@ final class Settings implements Cloneable {
         }
 
         var merged = new LinkedHashMap<Object, Serializer>();
-        putAll(localCustomTypes, merged, available);
-        putAll(remoteCustomTypes, merged, available);
+        putAll(remoteFirst ? remoteCustomTypes : localCustomTypes, merged, available);
+        putAll(remoteFirst ? localCustomTypes : remoteCustomTypes, merged, available);
 
         typeCode = Math.max(typeCode, TypeCodes.T_FIRST_CUSTOM);
 

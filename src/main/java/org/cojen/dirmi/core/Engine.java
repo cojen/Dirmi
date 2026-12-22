@@ -348,7 +348,7 @@ public final class Engine implements Environment {
             pipe.flush();
 
             TypeCodeMap tcm = settings.mergeSerializerTypes
-                (firstCustomTypeCode, serverCustomTypes, clientCustomTypes);
+                (firstCustomTypeCode, serverCustomTypes, clientCustomTypes, true);
 
             session.initTypeCodeMap(tcm);
 
@@ -452,7 +452,7 @@ public final class Engine implements Environment {
             session.init(serverSessionId, type, bname, rootTypeId, serverInfo, rootId);
 
             TypeCodeMap tcm = settings.mergeSerializerTypes
-                (firstCustomTypeCode, clientCustomTypes, serverCustomTypes);
+                (firstCustomTypeCode, clientCustomTypes, serverCustomTypes, false);
 
             session.initTypeCodeMap(tcm);
 

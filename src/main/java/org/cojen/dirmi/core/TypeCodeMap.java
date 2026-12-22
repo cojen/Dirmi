@@ -24,6 +24,8 @@ import java.lang.ref.SoftReference;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,7 +44,8 @@ import static org.cojen.dirmi.core.TypeCodes.*;
 final class TypeCodeMap {
     static final TypeCodeMap STANDARD = new TypeCodeMap();
 
-    private record Key(int typeCode, Map<Object, Serializer> serializers) { }
+    // Lists are used because Map equality ignores order, but type codes depend upon it.
+    private record Key(int typeCode, List<Object> types, List<Serializer> serializers) { }
 
     private static final SoftCache<Key, TypeCodeMap> cCache = new SoftCache<>();
 
@@ -50,8 +53,9 @@ final class TypeCodeMap {
      * @param typeCode the first custom type code to assign
      * @param serializers custom serializers; keys are classes or else they are read only
      */
-    static TypeCodeMap find(int typeCode, Map<Object, Serializer> serializers) {
-        Key key = new Key(typeCode, serializers);
+    static TypeCodeMap find(int typeCode, LinkedHashMap<Object, Serializer> serializers) {
+        Key key = new Key(typeCode, new ArrayList<>(serializers.keySet()),
+                          new ArrayList<>(serializers.values()));
 
         TypeCodeMap tcm = cCache.get(key);
         if (tcm == null) {
@@ -442,7 +446,7 @@ final class TypeCodeMap {
         }
     }
 
-    private abstract static non-sealed class Custom extends Entry {
+    private abstract static sealed class Custom extends Entry {
         final Class mClass;
         final Serializer mSerializer;
 
@@ -470,8 +474,10 @@ final class TypeCodeMap {
 
         @Override
         final void write(BufferedPipe pipe, Object obj) throws IOException {
-            writeTypeCode(pipe);
-            mSerializer.write(pipe, obj);
+            if (!pipe.tryWriteReference(obj)) {
+                writeTypeCode(pipe);
+                mSerializer.write(pipe, obj);
+            }
         }
     }
 

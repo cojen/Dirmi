@@ -479,7 +479,8 @@ class BufferedPipe implements Pipe {
 
     @Override
     public final Object readObject() throws IOException {
-        // Simple objects cannot reference themselves.
+        // Simple objects cannot reference themselves. Cases which return directly are for
+        // values which the writer doesn't assign reference identifiers to.
         Object simple;
 
         loop: while (true) {
@@ -490,21 +491,20 @@ class BufferedPipe implements Pipe {
             case T_REFERENCE:       return readReference(readUnsignedByte());
             case T_REFERENCE_L:     return readReference(readInt());
 
-            case T_REMOTE:          simple = serverFor(readLong()); break loop;
-            case T_REMOTE_T:        simple = stubFor(readLong(), readLong()); break loop;
+            case T_REMOTE:          return serverFor(readLong());
+            case T_REMOTE_T:        return stubFor(readLong(), readLong());
             case T_REMOTE_TI: {
                 long id = readLong();
                 long typeId = readLong();
                 RemoteInfo info = RemoteInfo.readFrom(this);
-                simple = stubFor(id, typeId, info);
-                break loop;
+                return stubFor(id, typeId, info);
             }
 
             case T_NULL:            return null;
-            case T_VOID:            simple = Void.TYPE; break loop;
+            case T_VOID:            return Void.TYPE;
             case T_OBJECT:          simple = new Object(); break loop;
-            case T_TRUE:            simple = Boolean.TRUE; break loop;
-            case T_FALSE:           simple = Boolean.FALSE; break loop;
+            case T_TRUE:            return Boolean.TRUE;
+            case T_FALSE:           return Boolean.FALSE;
             case T_CHAR:            simple = readChar(); break loop;
             case T_FLOAT:           simple = readFloat(); break loop;
             case T_DOUBLE:          simple = readDouble(); break loop;
@@ -672,10 +672,7 @@ class BufferedPipe implements Pipe {
             throw inputException(new StreamCorruptedException("References are disabled"));
         }
         try {
-            Object obj = refLookup.find(identifier);
-            if (obj != null) {
-                return obj;
-            }
+            return refLookup.find(identifier);
         } catch (IndexOutOfBoundsException e) {
         }
         throw inputException
@@ -2339,7 +2336,7 @@ class BufferedPipe implements Pipe {
      * @param v non-null
      * @return true if an object reference was written
      */
-    private boolean tryWriteReference(Object v) throws IOException {
+    boolean tryWriteReference(Object v) throws IOException {
         ReferenceMap refMap = mOutRefMap;
         if (refMap == null) {
             return false;

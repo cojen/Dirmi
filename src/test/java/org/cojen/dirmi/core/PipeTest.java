@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -1048,11 +1049,10 @@ public class PipeTest {
         var capture = new CaptureOutputStream();
         var pipe = new BufferedPipe(InputStream.nullInputStream(), capture);
 
-        Map<Object, Serializer> serializers = Map.of
-            (Custom1.class, Serializer.simple(Custom1.class),
-             Custom2.class, Serializer.simple(Custom2.class),
-             Custom3.class, Serializer.simple(Custom3.class)
-             );
+        var serializers = new LinkedHashMap<Object, Serializer>();
+        serializers.put(Custom1.class, Serializer.simple(Custom1.class));
+        serializers.put(Custom2.class, Serializer.simple(Custom2.class));
+        serializers.put(Custom3.class, Serializer.simple(Custom3.class));
 
         TypeCodeMap tcm = TypeCodeMap.find(T_FIRST_CUSTOM, serializers);
         pipe.initTypeCodeMap(tcm);
