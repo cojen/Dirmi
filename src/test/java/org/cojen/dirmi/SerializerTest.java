@@ -549,6 +549,22 @@ public class SerializerTest {
     }
 
     @Test
+    public void repeatedBigDecimal() throws Exception {
+        R2 root = connect(serve());
+        var value = new BigDecimal("12.34");
+        List<Object> list = List.of(value, value);
+
+        Pipe pipe = root.roundTrip(null);
+        pipe.enableReferences();
+        pipe.writeObject(list);
+        pipe.disableReferences();
+        pipe.flush();
+
+        assertEquals(list, pipe.readObject());
+        pipe.close();
+    }
+
+    @Test
     public void repeatedUnsupportedValue() throws Exception {
         // The server doesn't support the IntRec type, so it receives null for each instance.
         var rec = new IntRec(1);

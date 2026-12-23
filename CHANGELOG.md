@@ -8,8 +8,8 @@ v2.4.7
   different order. The fix is on the server side.
 * Fixed custom type codes being assigned incorrectly when environments register the same
   serializers in a different order.
-* Fixed decoding of references which follow booleans, remote objects, or custom serialized
-  objects. Only applicable when reference tracking is enabled.
+* Fixed decoding of references which follow booleans, BigDecimals, remote objects, or custom
+  serialized objects. Only applicable when reference tracking is enabled.
 * Fixed how custom serialized objects are written when reference tracking is enabled. Before,
   the write never honored the mode. Both sides should be upgraded if a serializer can read
   values as null, or if the remote side doesn't support the type.

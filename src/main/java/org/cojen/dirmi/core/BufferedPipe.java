@@ -480,7 +480,8 @@ class BufferedPipe implements Pipe {
     @Override
     public final Object readObject() throws IOException {
         // Simple objects cannot reference themselves. Cases which return directly are for
-        // values which the writer doesn't assign reference identifiers to.
+        // values which the writer doesn't assign reference identifiers to, or they are stashed
+        // specially.
         Object simple;
 
         loop: while (true) {
@@ -540,7 +541,7 @@ class BufferedPipe implements Pipe {
             case T_MAP_L:           return readMap(readInt());
             case T_BIG_INTEGER:     simple = readBigInteger(readUnsignedByte()); break loop;
             case T_BIG_INTEGER_L:   simple = readBigInteger(readInt()); break loop;
-            case T_BIG_DECIMAL:     simple = readBigDecimal(); break loop;
+            case T_BIG_DECIMAL:     return readBigDecimal();
             case T_THROWABLE:       return doReadThrowable();
             case T_STACK_TRACE:     return readStackTraceElement();
             case T_CUSTOM_2:        return mTypeCodeMap.readCustom(this, readUnsignedShort());
@@ -1260,9 +1261,13 @@ class BufferedPipe implements Pipe {
     }
 
     private BigDecimal readBigDecimal() throws IOException {
+        // Reserve before reading the unscaled value, to match the order used by the writer.
+        int identifier = reserveReference();
         int scale = readInt();
         var unscaled = new BigInteger((byte[]) readObject());
-        return new BigDecimal(unscaled, scale);
+        var value = new BigDecimal(unscaled, scale);
+        stashReference(identifier, value);
+        return value;
     }
 
     private Throwable doReadThrowable() throws IOException {
