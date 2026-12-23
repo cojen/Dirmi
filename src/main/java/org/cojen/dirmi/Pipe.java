@@ -85,9 +85,13 @@ import java.util.function.Consumer;
  * pipe is safer, although it might force a new pipe connection to be established.
  *
  * <p>Note: The pipe implementation isn't strictly compatible with {@code DataInput} and {@code
- * DataOutput}. The contract for those interfaces specifies a modified UTF-8 encoding, but
- * pipes adhere to the standard UTF-8 format. Also, floating point values are written in their
- * "raw" form, preserving non-canonical NaN values.
+ * DataOutput}:
+ * <ul>
+ * <li>Instead of a modified UTF-8 encoding for strings, pipes use the WTF-8 format. This is
+ * the same as UTF-8, except malformed surrogate pairs are encoded such that they can be
+ * decoded with no loss of information.
+ * <li>Floating point values are written in their "raw" form, preserving non-canonical NaN values.
+ * </ul>
  *
  * @author Brian S O'Neill
  */
