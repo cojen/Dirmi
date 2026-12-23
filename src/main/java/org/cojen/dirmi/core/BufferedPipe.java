@@ -621,8 +621,9 @@ class BufferedPipe implements Pipe {
             case T_BIG_DECIMAL: skipNBytes(4); skipObject(remoteConsumer); return;
 
             // Note: This case isn't expected because Throwables and StackTraceElements are
-            // written with references enabled.
-            case T_THROWABLE: case T_STACK_TRACE: readObject(); return;
+            // written with references enabled. Handle it just in case.
+            case T_THROWABLE: doReadThrowable(); return;
+            case T_STACK_TRACE: readStackTraceElement(); return;
 
             case T_CUSTOM_2:
                 mTypeCodeMap.skipCustom(this, remoteConsumer, readUnsignedShort()); return;
