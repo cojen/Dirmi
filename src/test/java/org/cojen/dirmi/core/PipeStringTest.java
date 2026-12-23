@@ -19,7 +19,9 @@ package org.cojen.dirmi.core;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.IOException;
 import java.io.OutputStream;
+import java.io.SequenceInputStream;
 import java.io.UTFDataFormatException;
  
 import java.util.Random;
@@ -174,5 +176,46 @@ public class PipeStringTest {
             }
         }
         return b.toString();
+    }
+
+    @Test
+    public void readSplitSupplementaryCharacter() throws Exception {
+        // Test a split 4-byte character at the end of a message.
+        String str = "\uD83D\uDE00";
+        byte[] bytes = encode(p -> p.writeObject(str));
+        for (int i = 1; i < bytes.length; i++) {
+            assertEquals("split at " + i, str, decoder(split(bytes, i)).readObject());
+        }
+    }
+
+    @Test
+    public void skipSplitSupplementaryCharacter() throws Exception {
+        // Test a split 4-byte character at the end of a message.
+        byte[] bytes = encode(p -> p.writeObject("\uD83D\uDE00"));
+        for (int i = 1; i < bytes.length; i++) {
+            decoder(split(bytes, i)).skipObject(null);
+        }
+    }
+
+    private interface Writes {
+        void accept(BufferedPipe pipe) throws IOException;
+    }
+
+    private static byte[] encode(Writes writes) throws IOException {
+        var out = new ByteArrayOutputStream();
+        var pipe = new BufferedPipe(InputStream.nullInputStream(), out);
+        writes.accept(pipe);
+        pipe.flush();
+        return out.toByteArray();
+    }
+
+    private static BufferedPipe decoder(InputStream in) {
+        return new BufferedPipe(in, OutputStream.nullOutputStream());
+    }
+
+    /** Delivers the bytes in two reads, followed by EOF, so a bug cannot cause a hang. */
+    private static InputStream split(byte[] bytes, int at) {
+        return new SequenceInputStream(new ByteArrayInputStream(bytes, 0, at),
+                                       new ByteArrayInputStream(bytes, at, bytes.length - at));
     }
 }

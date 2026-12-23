@@ -781,8 +781,11 @@ class BufferedPipe implements Pipe {
                     case 15: {
                         if (pos + 2 >= end) {
                             // Need four bytes for this character. Backup and read some more.
+                            // The remaining length already counts two chars for this surrogate
+                            // pair, so only two extra bytes are needed to make four. Requesting
+                            // more could block forever if this is the end of the message.
                             --pos;
-                            extra = 3;
+                            extra = 2;
                             break chunk;
                         }
                         int c2 = buf[pos++];
@@ -904,8 +907,9 @@ class BufferedPipe implements Pipe {
                     case 15: {
                         if (pos + 2 >= end) {
                             // Need four bytes for this character. Backup and read some more.
+                            // See matching section in readString for more info.
                             --pos;
-                            extra = 3;
+                            extra = 2;
                             break chunk;
                         }
                         int c2 = buf[pos++];
