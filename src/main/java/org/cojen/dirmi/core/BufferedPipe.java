@@ -1603,6 +1603,16 @@ class BufferedPipe implements Pipe {
                 if (c <= 0x7ff) {
                     utfLen++;
                 } else {
+                    if (c >= 0xd800 && c <= 0xdbff) {
+                        // Found a high surrogate. Verify that surrogate pair is
+                        // well-formed. Low surrogate must follow high surrogate.
+                        if (i + 1 < strLen) {
+                            int c2 = v.charAt(i + 1);
+                            if (c2 >= 0xdc00 && c2 <= 0xdfff) {
+                                i++;
+                            }
+                        }
+                    }
                     utfLen += 2;
                 }
             }
@@ -1649,6 +1659,9 @@ class BufferedPipe implements Pipe {
     /**
      * Note: Caller must ensure that mOutBuffer has enough space.
      *
+     * @param from string start index, inclusive
+     * @param to string end index, exclusive; if last character is a high surrogate, then end
+     * index is inclusive in order to access the low surrogate
      * @return updated from position
      */
     private int encodeUTF(String v, int from, int to) {
@@ -1671,7 +1684,24 @@ class BufferedPipe implements Pipe {
                 buf[end++] = (byte) (0xc0 | ((c >> 6) & 0x1f));
                 buf[end++] = (byte) (0x80 | (c & 0x3f));
             } else {
-                buf[end++] = (byte) (0xe0 | (c >> 12));
+                pair: {
+                    check: if (c >= 0xd800 && c <= 0xdbff) {
+                        // Found a high surrogate. Verify that surrogate pair is
+                        // well-formed. Low surrogate must follow high surrogate.
+                        if (from + 1 >= v.length()) {
+                            break check;
+                        }
+                        int c2 = v.charAt(from + 1);
+                        if (c2 >= 0xdc00 && c2 <= 0xdfff) {
+                            c = 0x10000 + (((c & 0x3ff) << 10) | (c2 & 0x3ff));
+                            from++;
+                            buf[end++] = (byte) (0xf0 | (c >> 18));
+                            buf[end++] = (byte) (0x80 | ((c >> 12) & 0x3f));
+                            break pair;
+                        }
+                    }
+                    buf[end++] = (byte) (0xe0 | (c >> 12));
+                }
                 buf[end++] = (byte) (0x80 | ((c >> 6) & 0x3f));
                 buf[end++] = (byte) (0x80 | (c & 0x3f));
             }

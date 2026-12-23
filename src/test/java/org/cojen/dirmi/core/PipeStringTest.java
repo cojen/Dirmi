@@ -20,6 +20,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UTFDataFormatException;
  
 import java.util.Random;
  
@@ -44,10 +45,22 @@ public class PipeStringTest {
     /**
      * Writes the string followed by a sentinel int.
      */
-    private static byte[] write(Object obj) throws Exception {
+    private static byte[] write(String str) throws Exception {
         var capture = new ByteArrayOutputStream();
         var pipe = new BufferedPipe(InputStream.nullInputStream(), capture);
-        pipe.writeObject(obj);
+        pipe.writeObject(str);
+        pipe.writeInt(SENTINEL);
+        pipe.flush();
+        return capture.toByteArray();
+    }
+
+    /**
+     * Writes the string followed by a sentinel int.
+     */
+    private static byte[] writeUTF(String str) throws Exception {
+        var capture = new ByteArrayOutputStream();
+        var pipe = new BufferedPipe(InputStream.nullInputStream(), capture);
+        pipe.writeUTF(str);
         pipe.writeInt(SENTINEL);
         pipe.flush();
         return capture.toByteArray();
@@ -62,15 +75,36 @@ public class PipeStringTest {
      * cases the pipe must be positioned exactly at the sentinel afterwards.
      */
     private static void roundTrip(String str) throws Exception {
-        byte[] bytes = write(str);
+        {
+            byte[] bytes = write(str);
  
-        BufferedPipe pipe = reader(bytes);
-        assertEquals(str, pipe.readObject());
-        assertEquals(SENTINEL, pipe.readInt());
+            BufferedPipe pipe = reader(bytes);
+            assertEquals(str, pipe.readObject());
+            assertEquals(SENTINEL, pipe.readInt());
  
-        pipe = reader(bytes);
-        pipe.skipObject(null);
-        assertEquals(SENTINEL, pipe.readInt());
+            pipe = reader(bytes);
+            pipe.skipObject(null);
+            assertEquals(SENTINEL, pipe.readInt());
+        }
+
+        // Again, using writeUTF.
+
+        {
+            byte[] bytes;
+
+            try {
+                bytes = writeUTF(str);
+            } catch (UTFDataFormatException e) {
+                if (str.length() < 65536) {
+                    throw e;
+                }
+                return;
+            }
+
+            BufferedPipe pipe = reader(bytes);
+            assertEquals(str, pipe.readUTF());
+            assertEquals(SENTINEL, pipe.readInt());
+        }
     }
  
     /**
