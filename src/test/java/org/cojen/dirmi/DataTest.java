@@ -20,8 +20,6 @@ import java.io.IOException;
 
 import java.util.concurrent.atomic.AtomicLong;
 
-import java.util.function.BiPredicate;
-
 import java.util.Set;
 
 import org.cojen.maker.ClassMaker;
@@ -84,34 +82,7 @@ public class DataTest {
         var next = main.next(false);
         assertEquals(3, next.id()); // is 3 because the batch call finished
 
-        var listener = new BiPredicate<Session<?>, Throwable>() {
-            private boolean connected;
-
-            @Override
-            public synchronized boolean test(Session<?> session, Throwable ex) {
-                if (session.state() == Session.State.CONNECTED) {
-                    connected = true;
-                    notify();
-                }
-                return true;
-            }
-
-            /**
-             * One-shot notification.
-             */
-            public synchronized void awaitConnected() throws InterruptedException {
-                while (!connected) {
-                    wait();
-                }
-                connected = false;
-            }
-        };
-
-        session.addStateListener(listener);
-        listener.awaitConnected();
-
-        session.reconnect();
-        listener.awaitConnected();
+        session.reconnectAndWaitMillis(30_000);
 
         assertEquals(4, main.id());
         assertEquals(4, same.id());

@@ -18,6 +18,7 @@ package org.cojen.dirmi;
 
 import java.io.Closeable;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.IOException;
 import java.io.OutputStream;
 
@@ -163,6 +164,16 @@ public interface Session<R> extends Closeable, Link, Executor {
      * as calling close. The client-side session detects this and performs the reconnect.
      */
     void reconnect();
+
+    /**
+     * Calls {@link #reconnect reconnect} and waits until the client finishes reconnecting.
+     *
+     * @param millis can pass -1 to wait forever
+     * @return false if timed out
+     * @throws ClosedException if the session is closed
+     * @throws InterruptedIOException if interrupted
+     */
+    boolean reconnectAndWaitMillis(long millis) throws IOException;
 
     /**
      * Closes all connections and immediately closes any future connections. All remote objects

@@ -17,6 +17,7 @@
 package org.cojen.dirmi.core;
 
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.IOException;
 import java.io.ObjectStreamException;
 
@@ -551,6 +552,61 @@ abstract class CoreSession<R> extends Item implements Session<R> {
     @Override
     public final void reconnect() {
         close(R_DISCONNECTED, null);
+    }
+
+    @Override
+    public final boolean reconnectAndWaitMillis(long millis) throws IOException {
+        long endMillis = millis < 0 ? 0 : ((System.nanoTime() / 1_000_000L) + millis);
+
+        var listener = new BiPredicate<Session<?>, Throwable>() {
+            private State mState;
+
+            @Override
+            public synchronized boolean test(Session<?> session, Throwable ex) {
+                State state = session.state();
+
+                if (state == State.CONNECTED || state == State.CLOSED) {
+                    mState = state;
+                    notify();
+                    // Never call this listener again, freezing mState.
+                    return false;
+                }
+
+                return true;
+            }
+
+            synchronized boolean await() throws InterruptedException, ClosedException {
+                while (mState == null) {
+                    if (millis < 0) {
+                        wait();
+                    } else {
+                        long remaining = endMillis - (System.nanoTime() / 1_000_000L);
+                        if (remaining <= 0) {
+                            break;
+                        }
+                        wait(remaining);
+                    }
+                }
+
+                if (mState == State.CLOSED) {
+                    throw new ClosedException();
+                }
+
+                return mState == State.CONNECTED;
+            }
+        };
+
+        reconnect();
+
+        // Note that calling reconnect immediately sets the state to DISCONNECTED or CLOSED,
+        // and so there's no race with the listener observing CONNECTED too soon.
+        addStateListener(listener);
+
+        try {
+            return listener.await();
+        } catch (InterruptedException e) {
+            throw new InterruptedIOException();
+        }
     }
 
     @Override

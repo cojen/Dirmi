@@ -22,10 +22,6 @@ import java.net.ServerSocket;
 
 import java.util.Set;
 
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 import org.junit.*;
 import static org.junit.Assert.*;
 
@@ -52,26 +48,10 @@ public class ReconnectTest {
         clientEnv.customSerializers(new PointSerializer());
         Session<Echo> client = clientEnv.connect(Echo.class, "main", "localhost", localPort);
 
-        // RECONNECTED is reported just before the session is usable, so wait for the
-        // CONNECTED state which follows it.
-        var reconnected = new CountDownLatch(1);
-        var seen = new AtomicBoolean();
-        client.addStateListener((s, e) -> {
-            if (s.state() == Session.State.RECONNECTED) {
-                seen.set(true);
-            } else if (s.state() == Session.State.CONNECTED && seen.get()) {
-                reconnected.countDown();
-                return false;
-            }
-            return true;
-        });
- 
         // Only affects new connections, so the type code map changes when reconnecting.
         serverEnv.customSerializers(new PointSerializer());
-        client.reconnect();
+        client.reconnectAndWaitMillis(30_000);
 
-        assertTrue(reconnected.await(30, TimeUnit.SECONDS));
- 
         assertEquals("Point[x=1]", client.root().echoString(new Point(1)));
 
         clientEnv.close();
