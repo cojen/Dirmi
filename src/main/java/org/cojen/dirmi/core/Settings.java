@@ -83,21 +83,21 @@ final class Settings implements Cloneable {
     }
 
     /**
-     * Writes the first custom type code and then the class names. If there aren't any
-     * serializers, then only 0 is written.
+     * Writes the first custom type code and then the class names.
      *
      * @return a new map with the types and descriptors that were written, or null if none
      */
     LinkedHashMap<String, Object> writeSerializerTypes(Pipe pipe) throws IOException {
+        pipe.writeByte(TypeCodes.T_FIRST_CUSTOM);
+
         if (serializers == null || serializers.isEmpty()) {
-            pipe.writeByte(0);
+            pipe.writeInt(0); // size
             return null;
         }
 
         int size = serializers.size();
         var typeMap = new LinkedHashMap<String, Object>(Math.max(size, size * 2));
             
-        pipe.writeByte(TypeCodes.T_FIRST_CUSTOM);
         pipe.writeInt(size);
 
         for (Map.Entry<Class<?>, Serializer> e : serializers.entrySet()) {
