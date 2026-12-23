@@ -1173,7 +1173,7 @@ class BufferedPipe implements Pipe {
 
         case T_OBJECT_ARRAY: case T_OBJECT_ARRAY_L: {
             componentTypeCode = readTypeCode();
-            int extraDims = read();
+            int extraDims = readUnsignedByte();
             Class<?> arrayType = mTypeCodeMap.typeClass(componentTypeCode);
             while (--extraDims >= 0) {
                 arrayType = arrayType.arrayType();
