@@ -14,6 +14,7 @@ v2.4.7
   the write never honored the mode. Both sides should be upgraded if a serializer can read
   values as null, or if the remote side doesn't support the type.
 * Fixed UTF-8 surrogate pair encoding, replacing a workaround introduced in version 2.4.5.
+* Fixed serialization of Throwables which refer back to themselves as suppressed.
 
 v2.4.6 (2026-12-10)
 ------

@@ -1282,7 +1282,6 @@ class BufferedPipe implements Pipe {
         var message = (String) readObject();
         var trace = (StackTraceElement[]) readObject();
         var cause = (Throwable) readObject();
-        var suppressed = (Throwable[]) readObject();
 
         Throwable t;
 
@@ -1321,6 +1320,14 @@ class BufferedPipe implements Pipe {
                 message = className + ": " + message;
             }
             t = new Exception(message);
+        } catch (Throwable e) {
+            try {
+                // Attempt to skip the suppressed Throwables.
+                skipObject(null);
+            } catch (Throwable e2) {
+                // Ignore.
+            }
+            throw e;
         }
 
         stashReference(identifier, t);
@@ -1337,6 +1344,10 @@ class BufferedPipe implements Pipe {
             } catch (Exception e) {
             }
         }
+
+        // Must read the suppressed Throwables after the root Throwable has been stashed, in
+        // case they refer back to it in a cycle.
+        var suppressed = (Throwable[]) readObject();
 
         if (suppressed != null) {
             for (Throwable s : suppressed) {

@@ -602,9 +602,14 @@ public class PipeTest {
         var ex3 = new IndexOutOfBoundsException();
         ex3.addSuppressed(ex2);
 
+        // Form a reference cycle.
+        var ex4 = new RuntimeException("outer");
+        ex4.addSuppressed(new RuntimeException("inner", ex4));
+
         pipe.writeObject(ex1);
         pipe.writeObject(ex2);
         pipe.writeObject(ex3);
+        pipe.writeObject(ex4);
         pipe.writeObject((Object) null);
 
         pipe.flush();
@@ -615,6 +620,7 @@ public class PipeTest {
         var rex1 = (Throwable) pipe.readObject();
         var rex2 = (Throwable) pipe.readObject();
         var rex3 = (Throwable) pipe.readObject();
+        var rex4 = (Throwable) pipe.readObject();
 
         assertEquals(ex1.getClass(), rex1.getClass());
         assertEquals(ex1.getMessage(), rex1.getMessage());
@@ -626,6 +632,10 @@ public class PipeTest {
 
         assertEquals(ex3.getClass(), rex3.getClass());
         assertEquals("test", rex3.getSuppressed()[0].getMessage());
+
+        assertEquals(ex4.getClass(), rex4.getClass());
+        assertEquals("inner", rex4.getSuppressed()[0].getMessage());
+        assertEquals("outer", rex4.getSuppressed()[0].getCause().getMessage());
 
         assertNull(pipe.readObject());
 
