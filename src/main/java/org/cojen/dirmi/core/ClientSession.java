@@ -164,7 +164,7 @@ final class ClientSession<R> extends CoreSession<R> {
 
         var newSession = (ClientSession<R>) result;
 
-        newSession.initTypeCodeMap(newSession.mTypeCodeMap);
+        initTypeCodeMap(newSession.mTypeCodeMap);
 
         moveConnectionsFrom(newSession);
 
