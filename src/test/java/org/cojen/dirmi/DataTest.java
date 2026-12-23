@@ -16,9 +16,13 @@
 
 package org.cojen.dirmi;
 
+import java.io.IOException;
+
 import java.util.concurrent.atomic.AtomicLong;
 
 import java.util.function.BiPredicate;
+
+import java.util.Set;
 
 import org.cojen.maker.ClassMaker;
 import org.cojen.maker.MethodMaker;
@@ -53,6 +57,7 @@ public class DataTest {
         mEnv.reconnectDelayMillis(0);
         var server = new MainServer(false);
         assertFalse(server.nothing);
+        mEnv.customSerializers(new PointSerializer());
         mEnv.export("main", server);
         mEnv.connector(Connector.local(mEnv));
         var session = mEnv.connect(Main.class, "main", null);
@@ -228,6 +233,25 @@ public class DataTest {
         }
     }
 
+    public record Point(int x) {}
+
+    static class PointSerializer implements Serializer {
+        @Override
+        public Set<Class<?>> supportedTypes() {
+            return Set.of(Point.class);
+        }
+
+        @Override
+        public void write(Pipe pipe, Object obj) throws IOException {
+            pipe.writeInt(((Point) obj).x());
+        }
+
+        @Override
+        public Object read(Pipe pipe) throws IOException {
+            return new Point(pipe.readInt());
+        }
+    }
+
     public static interface Main extends Remote {
         @Data
         long id();
@@ -246,6 +270,9 @@ public class DataTest {
 
         @Data @Serialized(filter="java.base/*")
         Object obj2();
+
+        @Data
+        Point point();
 
         Main same() throws RemoteException;
 
@@ -304,6 +331,11 @@ public class DataTest {
         @Override
         public Object obj2() {
             return new Exception("world");
+        }
+
+        @Override
+        public Point point() {
+            return new Point(1);
         }
 
         @Override

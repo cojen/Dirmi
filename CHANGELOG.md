@@ -16,6 +16,7 @@ v2.4.7
 * Fixed client-side custom type handling when reconnecting and the server-side has changed.
 * Fixed UTF-8 surrogate pair encoding, replacing a workaround introduced in version 2.4.5.
 * Fixed serialization of Throwables which refer back to themselves as suppressed.
+* Fixed a bug which prevented root remote objects from having data fields.
 
 v2.4.6 (2026-12-10)
 ------

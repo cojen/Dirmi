@@ -351,6 +351,7 @@ public final class Engine implements Environment {
                 (firstCustomTypeCode, serverCustomTypes, clientCustomTypes, true);
 
             session.initTypeCodeMap(tcm);
+            pipe.initTypeCodeMap(tcm);
 
             // Assign the state after the call to initTypeCodeMap, to prevent race conditions
             // when a new connection is accepted too soon. See ServerSession.accepted.
@@ -455,6 +456,7 @@ public final class Engine implements Environment {
                 (firstCustomTypeCode, clientCustomTypes, serverCustomTypes, false);
 
             session.initTypeCodeMap(tcm);
+            pipe.initTypeCodeMap(tcm);
 
             session.readRootDataFields(pipe);
 
