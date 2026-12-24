@@ -49,13 +49,7 @@ public final class LocalConnector implements Connector {
             try {
                 mEnv.accepted(null, null, serverIn, serverOut);
             } catch (Throwable e) {
-                if (session instanceof CoreSession) {
-                    ((CoreSession) session).uncaught(e);
-                } else if (mEnv instanceof Engine) {
-                    ((Engine) mEnv).uncaught(null, e);
-                } else {
-                    CoreUtils.rethrow(e);
-                }
+                session.uncaught(e);
             }
         });
 
