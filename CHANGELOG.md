@@ -1,7 +1,7 @@
 Changelog
 =========
 
-v2.4.7
+v2.4.7 (2026-12-24)
 ------
 * Fixed a NullPointerException during session setup when only one side had custom serializers.
 * Fixed custom type code mismatches when the client and server register serializers in a
