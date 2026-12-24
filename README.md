@@ -1,13 +1,17 @@
 [![Maven Central](https://img.shields.io/maven-central/v/org.cojen/cojen-dirmi.svg?label=Maven%20Central)](https://central.sonatype.com/artifact/org.cojen/cojen-dirmi)
 
-Dirmi is replacement for Java RMI which supports bidirectional remote objects and a few more features, including:
+Dirmi is a high-performance, bidirectional remote-object framework for Java, and a replacement for Java RMI. Unlike conventional RPC frameworks that primarily expose services and methods, Dirmi allows applications to exchange live remote objects, making callbacks and distributed object graphs natural.
 
-* [Customizable remote exceptions](https://cojen.github.io/Dirmi/javadoc/org.cojen.dirmi/org/cojen/dirmi/RemoteFailure.html)
-* [Callbacks](https://github.com/cojen/Dirmi/wiki/Remote-callback)
-* [Streams](https://cojen.github.io/Dirmi/javadoc/org.cojen.dirmi/org/cojen/dirmi/Pipe.html)
-* [Batched methods](https://cojen.github.io/Dirmi/javadoc/org.cojen.dirmi/org/cojen/dirmi/Batched.html)
-* [Disposable objects](https://cojen.github.io/Dirmi/javadoc/org.cojen.dirmi/org/cojen/dirmi/Disposer.html)
-* [Closeable sessions](https://cojen.github.io/Dirmi/javadoc/org.cojen.dirmi/org/cojen/dirmi/Session.html)
+Dirmi also simplifies interface evolution. Method identifiers are assigned automatically, and Dirmi adapts to differences between client and server interfaces. There's no need to assign and maintain method ordinals, and the two sides don't need identical interface definitions. Compatible methods remain usable even when interfaces evolve independently.
+
+* [Automatic reconnection](https://cojen.github.io/Dirmi/javadoc/org.cojen.dirmi/org/cojen/dirmi/Environment.html#reconnectDelayMillis(int)): Detects when a client-side session loses communication with its peer and automatically attempts to re-establish the connection.
+* [Restorable remote objects](https://cojen.github.io/Dirmi/javadoc/org.cojen.dirmi/org/cojen/dirmi/Restorable.html): Automatically restores eligible remote object references after reconnection by re-invoking the methods that originally created them.
+* [Customizable remote exceptions](https://cojen.github.io/Dirmi/javadoc/org.cojen.dirmi/org/cojen/dirmi/RemoteFailure.html): Specify which exception type is used to report remote call failures, including application-specific exception types.
+* [Callbacks](https://github.com/cojen/Dirmi/wiki/Remote-callback): Pass remote objects as method arguments, allowing either side to invoke methods on the other.
+* [Bidirectional streams](https://cojen.github.io/Dirmi/javadoc/org.cojen.dirmi/org/cojen/dirmi/Pipe.html): Exchange raw bytes and serialized values over a bidirectional pipe abstraction.
+* [Batched methods](https://cojen.github.io/Dirmi/javadoc/org.cojen.dirmi/org/cojen/dirmi/Batched.html): Group multiple remote method calls to reduce transport overhead while preserving their execution order.
+* [Disposable remote objects](https://cojen.github.io/Dirmi/javadoc/org.cojen.dirmi/org/cojen/dirmi/Disposer.html): Explicitly release remote objects and their associated resources, with optional automatic disposal when client-side references are garbage-collected.
+* [Closeable sessions](https://cojen.github.io/Dirmi/javadoc/org.cojen.dirmi/org/cojen/dirmi/Session.html): Manage connection lifetimes explicitly, closing all connections and invalidating associated remote objects when a session is closed.
 
 Dirmi is designed for high performance, and it exceeds the performance of Java RMI. Unlike RMI, Dirmi does not have any firewall restrictions. Only one port needs to be opened for accepting sockets, and both client and server can export remote objects through it.
 
