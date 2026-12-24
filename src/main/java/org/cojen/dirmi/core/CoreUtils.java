@@ -349,11 +349,12 @@ public final class CoreUtils {
     static void readParam(Variable pipeVar, Variable paramVar) {
         Class<?> type = paramVar.classType();
 
-        if (type == null) {
-            paramVar.set(pipeVar.invoke("readObject").cast(paramVar));
-        } else if (!type.isPrimitive()) {
-            var objectVar = pipeVar.invoke("readObject");
-            paramVar.set(type == Object.class ? objectVar : objectVar.cast(type));
+        if (type == null || !type.isPrimitive()) {
+            if (type == Object.class) {
+                paramVar.set(pipeVar.invoke("readObject"));
+            } else {
+                paramVar.set(pipeVar.invoke("readObject", paramVar.type()).cast(paramVar));
+            }
         } else {
             String m;
             if (type == int.class) {

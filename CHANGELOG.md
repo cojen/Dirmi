@@ -18,6 +18,7 @@ v2.4.7
 * Fixed serialization of Throwables which refer back to themselves as suppressed.
 * Fixed a bug which prevented root remote objects from having data fields.
 * Added a method to reconnect a session and wait for the reconnect to finish.
+* Support passing typed object arrays to/from remote methods.
 
 v2.4.6 (2026-12-10)
 ------

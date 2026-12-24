@@ -16,7 +16,11 @@
 
 package org.cojen.dirmi;
 
+import java.io.IOException;
+
 import java.net.ServerSocket;
+
+import java.util.Set;
 
 import org.junit.*;
 import static org.junit.Assert.*;
@@ -125,6 +129,78 @@ public class ParamTest {
         @Override
         public Object echo(Object v) {
             return v;
+        }
+    }
+
+    @Test
+    public void remoteArrayParameter() throws Exception {
+        var env = Environment.create();
+        env.export("main", new CounterServer());
+        var ss = new ServerSocket(0);
+        env.acceptAll(ss);
+
+        var session = env.connect(Counter.class, "main", "localhost", ss.getLocalPort());
+        Counter root = session.root();
+
+        assertEquals(2, root.count(new ItemServer[2]));
+        assertEquals(6, root.count(new ItemServer[2][3]));
+        assertEquals(30, root.count(new ItemServer[2][3][5]));
+
+        var item = new ItemServer();
+        assertEquals(item, root.echo(new ItemServer[] {item})[0]);
+
+        env.close();
+    }
+
+    public interface Item extends Remote {
+        void ping() throws RemoteException;
+    }
+
+    private static class ItemServer implements Item {
+        @Override
+        public void ping() {
+        }
+    }
+
+    public interface Counter extends Remote {
+        int count(Item[] items) throws RemoteException;
+
+        int count(Item[][] items) throws RemoteException;
+
+        int count(Item[][][] items) throws RemoteException;
+
+        Item[] echo(Item[] items) throws RemoteException;
+    }
+
+    private static class CounterServer implements Counter {
+        @Override
+        public int count(Item[] items) {
+            return items.length;
+        }
+
+        @Override
+        public int count(Item[][] items) {
+            int total = 0;
+            for (Item[] i : items) {
+                total += i.length;
+            }
+            return total;
+        }
+
+        @Override
+        public int count(Item[][][] items) {
+            int total = 0;
+            for (Item[][] i : items) {
+                for (Item[] j : i) {
+                    total += j.length;
+                }
+            }
+            return total;
+        }
+
+        @Override
+        public Item[] echo(Item[] items) throws RemoteException {
+            return items;
         }
     }
 }

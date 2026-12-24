@@ -119,7 +119,7 @@ final class Settings implements Cloneable {
         int size = pipe.readInt();
         var typeMap = new LinkedHashMap<String, Object>(size * 2);
         for (int i=0; i<size; i++) {
-            var name = (String) pipe.readObject();
+            var name = pipe.readObject(String.class);
             var descriptor = pipe.readObject();
             typeMap.put(name, descriptor);
         }

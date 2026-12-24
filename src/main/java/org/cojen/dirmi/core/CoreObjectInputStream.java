@@ -42,6 +42,11 @@ public final class CoreObjectInputStream extends ObjectInputStream {
         mPipe = pipe;
     }
 
+    @SuppressWarnings("unchecked")
+    public <T> T readObject(Class<? extends T> type) throws IOException, ClassNotFoundException {
+        return (T) readObject();
+    }
+
     @Override
     protected Class<?> resolveClass(ObjectStreamClass desc)
         throws IOException, ClassNotFoundException

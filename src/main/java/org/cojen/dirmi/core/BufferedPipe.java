@@ -479,6 +479,12 @@ class BufferedPipe implements Pipe {
 
     @Override
     public final Object readObject() throws IOException {
+        return readObject(null);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public final Object readObject(Class type) throws IOException {
         // Simple objects cannot reference themselves. Cases which return directly are for
         // values which the writer doesn't assign reference identifiers to, or they are stashed
         // specially.
@@ -531,8 +537,8 @@ class BufferedPipe implements Pipe {
             case T_INT_ARRAY_L:     simple = readIntArray(readInt()); break loop;
             case T_LONG_ARRAY:      simple = readLongArray(readUnsignedByte()); break loop;
             case T_LONG_ARRAY_L:    simple = readLongArray(readInt()); break loop;
-            case T_OBJECT_ARRAY:    return readObjectArray(readUnsignedByte());
-            case T_OBJECT_ARRAY_L:  return readObjectArray(readInt());
+            case T_OBJECT_ARRAY:    return readObjectArray(readUnsignedByte(), type);
+            case T_OBJECT_ARRAY_L:  return readObjectArray(readInt(), type);
             case T_LIST:            return readList(readUnsignedByte());
             case T_LIST_L:          return readList(readInt());
             case T_SET:             return readSet(readUnsignedByte());
@@ -1145,14 +1151,24 @@ class BufferedPipe implements Pipe {
         }
     }
 
-    private Object[] readObjectArray(int length) throws IOException {
+    private Object[] readObjectArray(int length, Class<?> type) throws IOException {
         Object[] array;
+        Class<?> componentType = null;
 
         int componentTypeCode = readTypeCode();
 
         switch (componentTypeCode) {
-        case T_REMOTE: case T_REMOTE_T:
-        case T_OBJECT: array = new Object[length]; break;
+        case T_REMOTE: case T_REMOTE_T: case T_OBJECT: {
+            if (type == null || !type.isArray() ||
+                (componentType = type.getComponentType()).isPrimitive())
+            {
+                array = new Object[length];
+            } else {
+                array = (Object[]) Array.newInstance(componentType, length);
+            }
+            break;
+        }
+
         case T_TRUE: case T_FALSE: array = new Boolean[length]; break;
         case T_CHAR: array = new Character[length]; break;
         case T_FLOAT: array = new Float[length]; break;
@@ -1174,11 +1190,31 @@ class BufferedPipe implements Pipe {
         case T_OBJECT_ARRAY: case T_OBJECT_ARRAY_L: {
             componentTypeCode = readTypeCode();
             int extraDims = readUnsignedByte();
-            Class<?> arrayType = mTypeCodeMap.typeClass(componentTypeCode);
-            while (--extraDims >= 0) {
-                arrayType = arrayType.arrayType();
+
+            select: {
+                if (type != null && type.isArray() &&
+                    !(componentType = type.getComponentType()).isPrimitive())
+                {
+                    int dims = 0;
+                    Class<?> c = componentType;
+                    while (c.isArray()) {
+                        dims++;
+                        c = c.getComponentType();
+                    }
+
+                    if (dims == extraDims) {
+                        break select;
+                    }
+                }
+
+                componentType = mTypeCodeMap.typeClass(componentTypeCode);
+
+                while (--extraDims >= 0) {
+                    componentType = componentType.arrayType();
+                }
             }
-            array = (Object[]) Array.newInstance(arrayType, length);
+
+            array = (Object[]) Array.newInstance(componentType, length);
             break;
         }
 
@@ -1191,8 +1227,12 @@ class BufferedPipe implements Pipe {
         case T_STACK_TRACE: array = new StackTraceElement[length]; break;
 
         default:
-            Class<?> arrayType = mTypeCodeMap.typeClass(componentTypeCode);
-            array = (Object[]) Array.newInstance(arrayType, length);
+            if (type == null || !type.isArray() ||
+                (componentType = type.getComponentType()).isPrimitive())
+            {
+                componentType = mTypeCodeMap.typeClass(componentTypeCode);
+            }
+            array = (Object[]) Array.newInstance(componentType, length);
             break;
         }
 
@@ -1200,7 +1240,7 @@ class BufferedPipe implements Pipe {
 
         for (int i=0; i<array.length; i++) {
             try {
-                array[i] = readObject();
+                array[i] = readObject(componentType);
             } catch (ArrayStoreException e) {
                 var ex = new InvalidObjectException("Malformed object array");
                 ex.initCause(e);

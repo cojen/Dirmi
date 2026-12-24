@@ -147,6 +147,13 @@ public interface Pipe extends Closeable, Flushable, ObjectInput, ObjectOutput, L
     Object readObject() throws IOException;
 
     /**
+     * Read and return an object.
+     *
+     * @param type optional type hint
+     */
+    <T> T readObject(Class<T> type) throws IOException;
+
+    /**
      * Read and return an object, and if it's a {@code Throwable} instance, a local stack
      * trace is stitched in.
      */

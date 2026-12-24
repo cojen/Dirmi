@@ -477,8 +477,8 @@ final class RemoteInfo {
 
     static RemoteInfo readFrom(Pipe pipe) throws IOException {
         int flags = pipe.readInt();
-        var name = ((String) pipe.readObject()).intern();
-        var remoteFailureException = ((String) pipe.readObject()).intern();
+        var name = pipe.readObject(String.class).intern();
+        var remoteFailureException = pipe.readObject(String.class).intern();
         var interfaceNames = readInternedStringSet(pipe);
 
         SortedSet<RemoteMethod> remoteMethods;
@@ -503,7 +503,7 @@ final class RemoteInfo {
         }
         var list = new ArrayList<String>(size);
         for (int i=0; i<size; i++) {
-            list.add(((String) pipe.readObject()).intern());
+            list.add(pipe.readObject(String.class).intern());
         }
         return list;
     }
@@ -515,7 +515,7 @@ final class RemoteInfo {
         }
         var set = new TreeSet<String>();
         for (int i=0; i<size; i++) {
-            set.add(((String) pipe.readObject()).intern());
+            set.add(pipe.readObject(String.class).intern());
         }
         return set;
     }

@@ -564,9 +564,9 @@ final class RemoteMethod implements Comparable<RemoteMethod> {
 
     static RemoteMethod readFrom(Pipe pipe) throws IOException {
         int flags = pipe.readInt();
-        var name = ((String) pipe.readObject()).intern();
-        var remoteFailureException = ((String) pipe.readObject()).intern();
-        var returnType = ((String) pipe.readObject()).intern();
+        var name = pipe.readObject(String.class).intern();
+        var remoteFailureException = pipe.readObject(String.class).intern();
+        var returnType = pipe.readObject(String.class).intern();
         var parameterTypes = RemoteInfo.readInternedStringList(pipe);
         var exceptionTypes = RemoteInfo.readInternedStringSet(pipe);
 

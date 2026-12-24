@@ -160,7 +160,7 @@ final class CoreStubSupport implements StubSupport {
 
     @Override
     public Throwable readResponse(Pipe pipe) throws IOException {
-        var ex = (Throwable) pipe.readObject();
+        var ex = pipe.readObject(Throwable.class);
         if (ex != null) {
             CoreUtils.assignTrace(pipe, ex);
         }
