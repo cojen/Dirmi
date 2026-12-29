@@ -1,6 +1,21 @@
 Changelog
 =========
 
+v2.4.8
+------
+* Throw a ClassCastException on the client when an object is serialized as the wrong type.
+  * Original behavior: For a broken parameter, the client sees a generic ClosedException, and
+    the server reports the ClassCastException as uncaught. For a broken return value, the
+    client sees a RemoteException which wraps the ClassCastException. In both cases, the
+    connection is closed.
+  * New behavior: The client sees a ClassCastException for broken parameters and broken return
+    values. If only the return value is broken, the server method will still have invoked. In
+    both cases, the connection remains open.
+* Report an uncaught ClassCastException when a @Data field object is serialized as the wrong
+  type, and assign null to the field. Before, this would cause the entire remote object to be
+  unavailable. Either a ClassCastException would be thrown, or a RemoteException wrapping a
+  ClassCastException would be thrown.
+
 v2.4.7 (2026-12-24)
 ------
 * Fixed a NullPointerException during session setup when only one side had custom serializers.

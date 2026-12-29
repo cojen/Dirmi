@@ -25,6 +25,7 @@ import java.util.concurrent.locks.AbstractQueuedSynchronizer;
 
 import org.cojen.dirmi.DataUnavailableException;
 import org.cojen.dirmi.Pipe;
+import org.cojen.dirmi.Session;
 
 /**
  * Base class for a data container, which must be subclassed and implement a remote interface.
@@ -118,14 +119,16 @@ public abstract class DataContainer {
     }
 
     /**
+     * @param invoker used for uncaught exceptions
      * @param pipe pass null if data is unavailable
      */
-    public abstract void readDataAndUnlatch(Pipe pipe) throws IOException;
+    public abstract void readDataAndUnlatch(StubInvoker invoker, Pipe pipe) throws IOException;
 
     /**
+     * @param invoker used for uncaught exceptions
      * @param pipe pass null if data is unavailable
      */
-    public abstract void readOrSkipData(Pipe pipe) throws IOException;
+    public abstract void readOrSkipData(StubInvoker invoker, Pipe pipe) throws IOException;
 
     /**
      * Behaves like the BooleanLatch example in AbstractQueuedSynchronizer.

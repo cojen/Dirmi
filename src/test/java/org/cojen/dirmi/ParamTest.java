@@ -20,7 +20,7 @@ import java.io.IOException;
 
 import java.net.ServerSocket;
 
-import java.util.Set;
+import java.util.TreeSet;
 
 import org.junit.*;
 import static org.junit.Assert.*;
@@ -201,6 +201,53 @@ public class ParamTest {
         @Override
         public Item[] echo(Item[] items) throws RemoteException {
             return items;
+        }
+    }
+
+    @Test
+    public void wrongClass() throws Exception {
+        var env = Environment.create();
+        env.export("main", new R2Server());
+        var ss = new ServerSocket(0);
+        env.acceptAll(ss);
+
+        var session = env.connect(R2.class, "main", "localhost", ss.getLocalPort());
+        R2 r2 = session.root();
+
+        try {
+            r2.accept(new TreeSet<>(), "hello");
+            fail();
+        } catch (ClassCastException e) {
+            assertTrue(e.getMessage().contains("LinkedHashSet"));
+        }
+
+        try {
+            r2.generate("hello");
+            fail();
+        } catch (ClassCastException e) {
+            assertTrue(e.getMessage().contains("LinkedHashSet"));
+        }
+
+        env.close();
+    }
+
+    public static interface R2 extends Remote {
+        boolean accept(TreeSet<?> set, String message) throws RemoteException;
+
+        TreeSet<String> generate(String message) throws RemoteException;
+    }
+
+    private static class R2Server implements R2 {
+        @Override
+        public boolean accept(TreeSet<?> set, String message) throws RemoteException {
+            return set != null;
+        }
+
+        @Override
+        public TreeSet<String> generate(String message) throws RemoteException {
+            var set = new TreeSet<String>();
+            set.add(message);
+            return set;
         }
     }
 }

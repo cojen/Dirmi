@@ -21,6 +21,9 @@ import java.io.IOException;
 import java.util.concurrent.atomic.AtomicLong;
 
 import java.util.Set;
+import java.util.TreeSet;
+
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.cojen.maker.ClassMaker;
 import org.cojen.maker.MethodMaker;
@@ -58,7 +61,17 @@ public class DataTest {
         mEnv.customSerializers(new PointSerializer());
         mEnv.export("main", server);
         mEnv.connector(Connector.local(mEnv));
+
+        var exRef = new AtomicReference<Throwable>();
+
+        mEnv.uncaughtExceptionHandler((s, e) -> {
+            exRef.set(e);
+        });
+
         var session = mEnv.connect(Main.class, "main", null);
+
+        // Assert that the "set" data field failed to be serialized because the class is wrong.
+        castCheck(exRef);
 
         var main = session.root();
 
@@ -68,6 +81,7 @@ public class DataTest {
         assertTrue(main.obj() instanceof Exception);
         assertTrue(main.obj2() instanceof Exception);
         assertTrue(server.nothing);
+        assertNull(main.set()); // failed to be serialized
 
         var same = main.same();
         assertEquals(1, same.id());
@@ -82,11 +96,15 @@ public class DataTest {
         var next = main.next(false);
         assertEquals(3, next.id()); // is 3 because the batch call finished
 
+        castCheck(exRef);
+
         session.reconnectAndWaitMillis(30_000);
 
         assertEquals(4, main.id());
         assertEquals(4, same.id());
         assertEquals(4, main.same().id());
+
+        castCheck(exRef);
 
         restoreCheck: {
             AssertionError error = null;
@@ -115,9 +133,19 @@ public class DataTest {
         } catch (ClosedException e) {
         }
 
+        castCheck(exRef);
+
         main.uninstallHandler();
 
         assertEquals("broken", server.error.getMessage());
+    }
+
+    private static void castCheck(AtomicReference<Throwable> ref) {
+        Throwable e = ref.get();
+        assertNotNull(e);
+        assertTrue(e instanceof ClassCastException);
+        assertTrue(e.getMessage().contains("LinkedHashSet"));
+        ref.set(null);
     }
 
     @Test
@@ -245,6 +273,9 @@ public class DataTest {
         @Data
         Point point();
 
+        @Data
+        TreeSet<String> set();
+
         Main same() throws RemoteException;
 
         @Batched
@@ -307,6 +338,13 @@ public class DataTest {
         @Override
         public Point point() {
             return new Point(1);
+        }
+
+        @Override
+        public TreeSet<String> set() {
+            var set = new TreeSet<String>();
+            set.add("hello");
+            return set;
         }
 
         @Override

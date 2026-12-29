@@ -347,13 +347,27 @@ public final class CoreUtils {
     }
 
     static void readParam(Variable pipeVar, Variable paramVar) {
+        readParam(pipeVar, paramVar, true);
+    }
+
+    /**
+     * @param cast pass true to cast the object to the correct type immediately
+     * @return the parameter as an uncast object if the cast parameter is false and a cast is
+     * needed; is null otherwise
+     */
+    static Variable readParam(Variable pipeVar, Variable paramVar, boolean cast) {
         Class<?> type = paramVar.classType();
 
         if (type == null || !type.isPrimitive()) {
             if (type == Object.class) {
                 paramVar.set(pipeVar.invoke("readObject"));
             } else {
-                paramVar.set(pipeVar.invoke("readObject", paramVar.type()).cast(paramVar));
+                var objVar = pipeVar.invoke("readObject", paramVar.type());
+                if (cast) {
+                    paramVar.set(objVar.cast(paramVar));
+                } else {
+                    return objVar;
+                }
             }
         } else {
             String m;
@@ -378,6 +392,8 @@ public final class CoreUtils {
             }
             paramVar.set(pipeVar.invoke(m));
         }
+
+        return null;
     }
 
     static void skipParam(Variable pipeVar, Variable consumerVar, Class<?> type) {

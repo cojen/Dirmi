@@ -166,4 +166,11 @@ public interface StubSupport {
      * Disposes the given stub.
      */
     void dispose(StubInvoker stub);
+
+    /**
+     * Reports an uncaught exception.
+     */
+    static void uncaught(StubInvoker stub, Throwable e) {
+        stub.support().session().uncaught(e);
+    }
 }

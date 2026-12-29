@@ -20,6 +20,7 @@ import java.io.ObjectInputFilter;
 
 import java.lang.invoke.MethodHandles;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -283,6 +284,7 @@ final class SkeletonMaker<R> {
             var paramVars = new Variable[paramTypes.size()];
             boolean isPiped = rm.isPiped();
             boolean findPipe = isPiped;
+            List<Runnable> casts = null;
 
             if (paramVars.length > 0) {
                 var inVar = pipeVar;
@@ -300,7 +302,15 @@ final class SkeletonMaker<R> {
                         paramVar = pipeVar;
                         findPipe = false;
                     } else {
-                        CoreUtils.readParam(inVar, paramVar);
+                        Variable objParamVar = CoreUtils.readParam(inVar, paramVar, false);
+                        if (objParamVar != null) {
+                            // Apply the casts as late as possible, in case they fail.
+                            if (casts == null) {
+                                casts = new ArrayList<>();
+                            }
+                            final Variable fparamVar = paramVar;
+                            casts.add(() -> fparamVar.set(objParamVar.cast(fparamVar)));
+                        }
                     }
                     paramVars[i] = paramVar;
                 }
@@ -331,6 +341,9 @@ final class SkeletonMaker<R> {
                 }
 
                 invokeStart.here();
+                if (casts != null) {
+                    casts.forEach(Runnable::run);
+                }
                 var serverVar = mm.field("server").get();
                 var resultVar = serverVar.invoke(rm.name(), (Object[]) paramVars);
                 if (resultVar != null) {
@@ -372,6 +385,9 @@ final class SkeletonMaker<R> {
                 mm.return_(null);
 
                 invokeStart.here();
+                if (casts != null) {
+                    casts.forEach(Runnable::run);
+                }
                 mm.field("server").invoke(rm.name(), (Object[]) paramVars);
                 Label invokeEnd = mm.label().here();
 
@@ -402,6 +418,9 @@ final class SkeletonMaker<R> {
                 }
 
                 invokeStart.here();
+                if (casts != null) {
+                    casts.forEach(Runnable::run);
+                }
                 var serverVar = mm.field("server").get();
                 var resultVar = serverVar.invoke(rm.name(), (Object[]) paramVars);
                 if (resultVar != null && rm.isBatchedImmediate()) {

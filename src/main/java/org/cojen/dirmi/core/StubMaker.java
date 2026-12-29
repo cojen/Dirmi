@@ -255,7 +255,9 @@ final class StubMaker {
         MethodMaker mm = mFactoryMaker.addMethod
             (null, which, StubInvoker.class, Pipe.class).protected_().override();
         var stubVar = mm.param(0).cast(mStubMaker);
-        stubVar.field("data").getAcquire().cast(DataContainer.class).invoke(which, mm.param(1));
+        var pipeVar = mm.param(1);
+        Variable dataVar = stubVar.field("data").getAcquire().cast(DataContainer.class);
+        dataVar.invoke(which, stubVar, pipeVar);
     }
 
     private void addStubMethods() {
@@ -561,12 +563,12 @@ final class StubMaker {
                     thrownVar.set(supportVar.invoke("readResponse", pipeVar));
                     thrownVar.ifNe(null, throwException);
 
-                    CoreUtils.readParam(pipeVar, returnVar);
+                    Variable objResultVar = CoreUtils.readParam(pipeVar, returnVar, false);
                     Label done = mm.label();
                     isBatchingVar.ifTrue(done);
                     supportVar.invoke("batched", pipeVar);
                     done.here();
-                    returnResult(mm, clientMethod, hasResult, returnVar);
+                    returnResult(mm, clientMethod, hasResult, returnVar, objResultVar);
 
                     hasType.here();
                 }
@@ -592,7 +594,7 @@ final class StubMaker {
                     var stubVar = supportVar.invoke
                         ("newAliasStub", remoteFailureClass, aliasIdVar, typeIdVar);
                     returnVar.set(stubVar.cast(returnType));
-                    returnResult(mm, clientMethod, hasResult, returnVar);
+                    returnResult(mm, clientMethod, hasResult, returnVar, null);
                 }
             } else {
                 pipeVar.invoke("flush");
@@ -621,10 +623,10 @@ final class StubMaker {
                         var filterVar = mm.var(ObjectInputFilter.class).setExact(filter);
                         inVar.invoke("setObjectInputFilter", filterVar);
                     }
-                    CoreUtils.readParam(inVar, returnVar);
+                    Variable objResultVar = CoreUtils.readParam(inVar, returnVar, false);
                     invokeEnd.here();
                     supportVar.invoke("finished", pipeVar);
-                    returnResult(mm, clientMethod, hasResult, returnVar);
+                    returnResult(mm, clientMethod, hasResult, returnVar, objResultVar);
                 }
             }
 
@@ -731,9 +733,16 @@ final class StubMaker {
         return isClientMethodRestorable(clientMethod) && clientMethod.isLenient();
     }
 
+    /**
+     * @param objResultVar is non-null if it contains the actual result which must be cast
+     */
     private void returnResult(MethodMaker mm, RemoteMethod clientMethod,
-                              Label hasResult, Variable resultVar)
+                              Label hasResult, Variable resultVar, Variable objResultVar)
     {
+        if (objResultVar != null) {
+            resultVar.set(objResultVar.cast(resultVar));
+        }
+
         if (isClientMethodRestorable(clientMethod)) {
             // Unless already set, assign a fully bound MethodHandle instance to the inherited
             // origin field. No attempt is made to prevent multiple threads from assigning it,
@@ -825,9 +834,11 @@ final class StubMaker {
         SortedSet<RemoteMethod> serverMethods = mServerInfo.dataMethods(cmp);
 
         {
-            MethodMaker mm = mContainerMaker.addMethod(null, "readDataAndUnlatch", Pipe.class)
+            MethodMaker mm = mContainerMaker.addMethod
+                (null, "readDataAndUnlatch", StubInvoker.class, Pipe.class)
                 .protected_().override();
-            var pipeVar = mm.param(0);
+            var stubVar = mm.param(0);
+            var pipeVar = mm.param(1);
 
             pipeVar.ifEq(null, () -> {
                 mm.invoke("dataUnavailable", mm.this_(), null);
@@ -879,7 +890,17 @@ final class StubMaker {
                 }
 
                 var dataVar = mm.var(type);
-                CoreUtils.readParam(pipeVar, dataVar);
+                Variable objDataVar = CoreUtils.readParam(pipeVar, dataVar, false);
+
+                if (objDataVar != null) {
+                    Label tryCastStart = mm.label().here();
+                    dataVar.set(objDataVar.cast(dataVar));
+                    mm.catch_(tryCastStart, ClassCastException.class, exVar -> {
+                        mm.var(StubSupport.class).invoke("uncaught", stubVar, exVar);
+                        dataVar.clear();
+                    });
+                }
+
                 mm.field(name).set(dataVar);
             }
 
@@ -929,14 +950,16 @@ final class StubMaker {
         }
 
         {
-            MethodMaker mm = mContainerMaker.addMethod(null, "readOrSkipData", Pipe.class)
+            MethodMaker mm = mContainerMaker.addMethod
+                (null, "readOrSkipData", StubInvoker.class, Pipe.class)
                 .protected_().override();
-            var pipeVar = mm.param(0);
+            var stubVar = mm.param(0);
+            var pipeVar = mm.param(1);
 
             Label doSkip = mm.label();
 
             mm.invoke("relatch", mm.this_()).ifFalse(doSkip);
-            mm.invoke("readDataAndUnlatch", pipeVar);
+            mm.invoke("readDataAndUnlatch", stubVar, pipeVar);
             mm.return_();
 
             doSkip.here();
