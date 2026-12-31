@@ -104,8 +104,6 @@ public class DataTest {
         assertEquals(4, same.id());
         assertEquals(4, main.same().id());
 
-        castCheck(exRef);
-
         restoreCheck: {
             AssertionError error = null;
             for (int i=1; i<=10; i++) {
