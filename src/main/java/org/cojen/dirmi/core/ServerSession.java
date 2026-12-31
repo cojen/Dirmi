@@ -198,10 +198,7 @@ final class ServerSession<R> extends CoreSession<R> {
                 conLockRelease();
             }
 
-            // The waiter wasn't found, possibly because it was just notified.
-            if (!waiter.mUnparked) {
-                return;
-            }
+            // If the waiter wasn't found, assume it was just unparked.
         }
 
         // Notify another waiter instead.
