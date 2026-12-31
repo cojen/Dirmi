@@ -67,10 +67,11 @@ public interface Environment extends Closeable, Executor {
     /**
      * Returns a new {@code Environment} instance which uses the given {@link Executor}.
      *
-     * @param closeExecutor when true, the {@code Executor} is closed when the {@code
-     * Environment} is closed
+     * @param closeExecutor when true, the {@code Executor} is shutdown or closed when the
+     * {@code Environment} is closed; if it implements {@link ExecutorService}, shutdown is
+     * called to avoid waiting for termination
      * @throws IllegalArgumentException if {@code closeExecutor} is true and the given {@code
-     * Executor} doesn't implement {@link AutoCloseable} or {@link ExecutorService}
+     * Executor} doesn't implement {@link AutoCloseable} or {@code ExecutorService}
      * @throws NullPointerException if the given executor is null
      */
     static Environment create(Executor executor, boolean closeExecutor) {
