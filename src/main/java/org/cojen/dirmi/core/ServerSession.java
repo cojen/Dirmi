@@ -17,6 +17,7 @@
 package org.cojen.dirmi.core;
 
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.IOException;
 import java.io.OutputStream;
 
@@ -169,6 +170,44 @@ final class ServerSession<R> extends CoreSession<R> {
         waiter.unpark();
     }
 
+    /**
+     * @param waiter optional
+     */
+    private void removeConnectWaiter(ConnectWaiter waiter) {
+        if (waiter == null) {
+            return;
+        }
+
+        if (!waiter.mUnparked) {
+            conLockAcquire();
+            try {
+                for (ConnectWaiter w = mFirstWaiter, p = null; w != null; p = w, w = w.mNext) {
+                    if (w == waiter) {
+                        if (p == null) {
+                            mFirstWaiter = w.mNext;
+                        } else {
+                            p.mNext = w.mNext;
+                        }
+                        if (mLastWaiter == w) {
+                            mLastWaiter = p;
+                        }
+                        return;
+                    }
+                }
+            } finally {
+                conLockRelease();
+            }
+
+            // The waiter wasn't found, possibly because it was just notified.
+            if (!waiter.mUnparked) {
+                return;
+            }
+        }
+
+        // Notify another waiter instead.
+        notifyConnectWaiter();
+    }
+
     @Override
     CorePipe connect() throws IOException {
         // Establish a reverse connection. Request that the client connect to this side (the
@@ -187,14 +226,19 @@ final class ServerSession<R> extends CoreSession<R> {
                 return pipe;
             }
 
-            mControlLock.lock();
             try {
-                CorePipe controlPipe = controlPipe();
-                controlPipe.write(C_REQUEST_CONNECTION);
-                controlPipe.writeLong(mReverseId);
-                controlPipe.flush();
-            } finally {
-                mControlLock.unlock();
+                mControlLock.lock();
+                try {
+                    CorePipe controlPipe = controlPipe();
+                    controlPipe.write(C_REQUEST_CONNECTION);
+                    controlPipe.writeLong(mReverseId);
+                    controlPipe.flush();
+                } finally {
+                    mControlLock.unlock();
+                }
+            } catch (Throwable e) {
+                removeConnectWaiter(waiter);
+                throw e;
             }
 
             if (waiter == null || waiter.mUnparked) {
@@ -220,7 +264,17 @@ final class ServerSession<R> extends CoreSession<R> {
                 notifyConnectWaiter();
             }
 
+            if (isClosedOrDisconnected()) {
+                // Don't park. The waiter might have been enqueued after close was called.
+                continue;
+            }
+
             LockSupport.park();
+
+            if (Thread.interrupted()) {
+                removeConnectWaiter(waiter);
+                throw new InterruptedIOException();
+            }
         }
     }
 

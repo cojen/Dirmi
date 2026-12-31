@@ -3,6 +3,7 @@ Changelog
 
 v2.4.8
 ------
+* Fixed failure and interrupt handling when requesting a reverse connection.
 * Throw a ClassCastException on the client when an object is serialized as the wrong type.
   * Original behavior: For a broken parameter, the client sees a generic ClosedException, and
     the server reports the ClassCastException as uncaught. For a broken return value, the
