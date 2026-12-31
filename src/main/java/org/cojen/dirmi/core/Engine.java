@@ -187,6 +187,10 @@ public final class Engine implements Environment {
         }
 
         try {
+            // Note that the executor isn't used here, and instead a new platform thread is
+            // created. If the executor was used, and it was backed by virtual threads, then
+            // the accept loop might not have a high enough priority when the carrier threads
+            // are all busy. The accept queue might fill up, and new sockets won't be accepted.
             Thread t = new Thread(acceptor);
             t.setName("DirmiAcceptor-" + t.getId());
             t.start();
